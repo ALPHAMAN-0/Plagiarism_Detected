@@ -32,7 +32,13 @@ backend-install:
 frontend-install:
 	cd $(FRONTEND_DIR) && npm ci
 
-backend-test:
+AI_MODEL := $(BACKEND_DIR)/app/ml_models/ai_classifier.joblib
+
+# The trained model is gitignored, so build it on first test run.
+$(AI_MODEL): $(BACKEND_DIR)/data/ai_train.csv
+	$(MAKE) backend-train
+
+backend-test: $(AI_MODEL)
 	cd $(BACKEND_DIR) && uv run pytest -q --cov=app --cov-fail-under=80
 
 backend-lint:
@@ -69,7 +75,7 @@ security:
 	@echo "==> npm audit"
 	cd $(FRONTEND_DIR) && npm audit --audit-level=high
 	@echo "==> gitleaks"
-	which gitleaks >/dev/null && gitleaks detect --no-banner || echo "gitleaks not installed; install via brew install gitleaks"
+	@if command -v gitleaks >/dev/null; then gitleaks git --no-banner --redact; else echo "gitleaks not installed; install via brew install gitleaks"; fi
 
 build:
 	cd $(FRONTEND_DIR) && npm run build
