@@ -33,7 +33,7 @@ We build two images: an API image from `backend/Dockerfile` (Python 3.12 slim, m
 * Good, because the web image has security headers and an SPA fallback in `frontend/nginx.conf`.
 * Good, because each image can be rebuilt and tested on its own in CI.
 * Bad, because the browser calls the API through an absolute base URL (`VITE_API_BASE_URL`), which is set at build time. Compose sets it at run time, so it has no effect (see [arc42 §11](../02-arc42/11-risks-and-technical-debt.md), R-07).
-* Bad, because the backend image copies a `scripts/` directory that is not in this repository, so the build fails until the line is removed (R-05).
+* Bad, because the backend image copies a `scripts/` directory that is not in this repository, so the build fails until the line is removed (R-05). Fixed on 2026-12-15: the line was removed.
 
 ### Confirmation
 

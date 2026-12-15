@@ -26,20 +26,21 @@ The frontend calls the API at the URL in `VITE_API_BASE_URL`, which defaults to 
 | API image | Built from `backend/`, tag `pd/api:dev` | compose file |
 | Web image | Built from `frontend/`, tag `pd/web:dev` | compose file |
 | Published ports | 8000 (API), 8080 (web) | compose file |
-| Health checks | API `curl /healthz`; web `wget /healthz` (served by nginx) | compose file, `frontend/nginx.conf` |
+| Health checks | API `curl /healthz`; web `wget http://127.0.0.1:8080/healthz` (served by nginx). The web check uses `127.0.0.1` because `localhost` resolves to `::1` in Alpine and nginx listens on IPv4 only. | compose file, `frontend/Dockerfile`, `frontend/nginx.conf` |
 | Start order | The web service waits for the API to be healthy | compose file |
 | Volume | `backend/data` mounted at `/app/data`. No uploads are written to it. | compose file |
 
 ### Backend image (`backend/Dockerfile`)
 
 - Builder stage: `python:3.12-slim`, installs `build-essential` and `libmagic1`, runs `uv sync --frozen --no-dev --no-install-project`.
-- Runtime stage: `python:3.12-slim`, copies `.venv`, `app` and `scripts`, runs as user `app` (UID 1000), exposes 8000 and runs `uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers`.
-- The `scripts/` folder is copied, but it is not in this repository. The build fails at that step until the line is removed or the folder is added (see R-05).
+- Runtime stage: `python:3.12-slim`, copies `.venv` and `app`, runs as user `app` (UID 1000), exposes 8000 and runs `uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers`.
+- `backend/.dockerignore` keeps `.venv`, caches, tests, data and `.env` files out of the build context. The root `.dockerignore` does not apply, because Compose builds from `backend/` and `frontend/`.
 
 ### Web image (`frontend/Dockerfile`)
 
 - Build stage: `node:20-alpine`, `npm ci`, `npm run build`.
-- Runtime stage: `nginx:1.27-alpine`, copies `dist` and `nginx.conf`, runs as user `app` (UID 1000).
+- Runtime stage: `nginx:1.27-alpine`, copies `dist` and `nginx.conf`, runs as user `app` (UID 1000). To start without root, the image moves the nginx pid file to `/tmp`, drops the `user` directive and gives `app` the `/var/cache/nginx` and `/var/log/nginx` folders.
+- `frontend/.dockerignore` keeps the host's `node_modules`, `dist` and `.env` files out of the build context.
 - `nginx.conf` listens on 8080, serves `/healthz`, proxies `/api/` to `http://api:8000` with a 12 MB body limit and a 120 s read timeout, falls back to `index.html`, and sets `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` and `Permissions-Policy`.
 
 ## Environments
@@ -68,17 +69,17 @@ Values are not listed here. `backend/.env.example` holds the defaults, and `fron
 | `DEFAULT_NGRAM_SIZE`, `DEFAULT_TOP_K_MATCHES`, `DEFAULT_SIMILARITY_THRESHOLD` | Defined only. Not read by the algorithms or routers. | No |
 | `VITE_API_BASE_URL` | API base URL in the browser. Read at build time by Vite. Compose sets it at run time, where it has no effect. | No (default `http://localhost:8000`) |
 
-Compose also sets `PD_ENV`, `PD_CORS_ALLOW_ORIGINS`, `PD_UPLOADS_DIR`, `PD_INDEXES_DIR` and `PD_MAX_UPLOAD_MB`. `Settings` has no prefix, so the code does not read these names (see R-06).
+Compose sets `APP_ENV`, `ALLOWED_ORIGINS`, `UPLOADS_DIR`, `INDEXES_DIR` and `MAX_UPLOAD_BYTES`, the same names as `backend/.env.example`. Its `ALLOWED_ORIGINS` adds `http://localhost:8080`, so the web image can call the API on port 8000. List settings (`ALLOWED_ORIGINS`, `ALLOWED_MIME_PREFIXES`, `ALLOWED_EXTENSIONS`) accept a comma-separated value or a JSON list.
 
 ## Continuous integration
 
 | Workflow | Jobs | What runs |
 |----------|------|-----------|
-| `.github/workflows/ci.yml` | backend (Python 3.11 and 3.12) | `uv sync --extra dev`, `ruff check app tests`, `ruff format --check`, `mypy app`, `pytest` with `--cov-fail-under=80` |
+| `.github/workflows/ci.yml` | backend (Python 3.11 and 3.12) | `uv sync --extra dev`, `ruff check app tests`, `ruff format --check`, `mypy app`, trains the classifier (`python -m app.services.ai_detect.train`), `pytest` with `--cov-fail-under=80` |
 | `.github/workflows/ci.yml` | frontend | `npm ci`, `npm run lint`, `npx tsc --noEmit`, `npx vitest run --coverage`, `npm run build` |
 | `.github/workflows/ci.yml` | compose smoke | Builds the API image and the web image. Runs the API image alone and checks `/healthz`. It does not start Compose and does not check the web image. |
-| `.github/workflows/security.yml` | gitleaks | Secret scan with `gitleaks/gitleaks-action` (blocking) |
-| `.github/workflows/security.yml` | bandit, pip-audit, npm audit | Scans. The bandit, pip-audit and npm audit commands end with `|| true`, so they never fail the job. |
+| `.github/workflows/security.yml` | gitleaks | Secret scan of the full history with `gitleaks/gitleaks-action` (blocking). Reviewed findings that are not secrets are pinned by fingerprint in `.gitleaksignore` (see R-23). |
+| `.github/workflows/security.yml` | bandit, pip-audit, npm audit | Scans. bandit runs with `--exit-zero` and uploads SARIF to code scanning. pip-audit and npm audit end with `|| true`. None of the three fails the job on findings. |
 | `.github/dependabot.yml` | Dependency update config | Read by GitHub, not by code |
 
 **Evidence:** `README.md`, `Makefile`, `deploy/docker-compose.dev.yml`, `backend/Dockerfile`, `frontend/Dockerfile`, `frontend/nginx.conf`, `frontend/vite.config.ts`, `backend/.env.example`, `frontend/.env.example`, `backend/app/config.py`, `backend/app/main.py`, `.github/workflows/ci.yml`, `.github/workflows/security.yml`, `.github/dependabot.yml`
