@@ -117,8 +117,7 @@ def test_predict_proba_flags_uniform_low_burstiness_as_ai() -> None:
     )
     label, proba, _, _ = predict_proba(text, model_path="")
     assert _top_label(proba) == "ai", (
-        f"expected label 'ai' for uniform low-burstiness text, got {label!r} "
-        f"with proba={proba}"
+        f"expected label 'ai' for uniform low-burstiness text, got {label!r} with proba={proba}"
     )
     assert proba["ai"] >= 0.5, f"expected P(ai) >= 0.5, got {proba['ai']:.3f}"
 
@@ -139,7 +138,7 @@ def test_predict_proba_flags_gpt_style_verbose_as_ai() -> None:
         "Moreover, the implications of this technology are far-reaching. "
         "Consequently, it is essential to consider both the benefits and the risks."
     )
-    label, proba, _, _ = predict_proba(text, model_path="")
+    _label, proba, _, _ = predict_proba(text, model_path="")
     # The bug was P(ai) = 0.02. The fix must lift it noticeably above
     # the previous floor.
     assert proba["ai"] >= 0.15, (
@@ -165,8 +164,7 @@ def test_predict_proba_preserves_human_label_for_bursty_text() -> None:
     )
     label, proba, _, _ = predict_proba(text, model_path="")
     assert _top_label(proba) == "human", (
-        f"expected label 'human' for bursty personal text, got {label!r} "
-        f"with proba={proba}"
+        f"expected label 'human' for bursty personal text, got {label!r} with proba={proba}"
     )
     assert proba["human"] >= 0.5
 

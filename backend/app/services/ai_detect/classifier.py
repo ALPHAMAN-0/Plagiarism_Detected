@@ -92,9 +92,7 @@ def _heuristic_proba(features: FeatureVector) -> dict[str, float]:
     # misclassified as human. Tighter coefficients still lock in
     # bursty human text at >= 0.9 but let the AI signal compete on
     # verbose GPT-style prose.
-    p_human = float(
-        np.clip(0.15 + 1.0 * burst + 0.4 * ttr - 0.5 * (1.0 - stop), 0.02, 0.95)
-    )
+    p_human = float(np.clip(0.15 + 1.0 * burst + 0.4 * ttr - 0.5 * (1.0 - stop), 0.02, 0.95))
 
     # --- P(plagiarised) --------------------------------------------------
     # Strong when there is essentially no burstiness (one giant copied

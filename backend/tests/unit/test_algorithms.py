@@ -164,8 +164,7 @@ def test_winnowing_near_copy_ranks_above_unrelated() -> None:
     ]
     near_copy = corpus[0].replace("founding of the city", "founding of the great city", 1)
     unrelated = (
-        "I went to the grocery store yesterday to buy milk and bread for "
-        "breakfast with the family."
+        "I went to the grocery store yesterday to buy milk and bread for breakfast with the family."
     )
     algo = WinnowingAlgo()
     algo.fit(corpus)

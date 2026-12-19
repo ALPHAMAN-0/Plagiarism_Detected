@@ -92,11 +92,11 @@ The repository already runs these checks in GitHub Actions (`.github/workflows/`
 
 | Workflow | Job | What it runs |
 |----------|-----|--------------|
-| `ci.yml` | backend (Python 3.11 and 3.12) | `ruff check`, `ruff format --check`, `mypy app`, `pytest` with an 80% coverage gate |
+| `ci.yml` | backend (Python 3.11 and 3.12) | `ruff check`, `ruff format --check`, `mypy app`, trains the classifier, `pytest` with an 80% coverage gate |
 | `ci.yml` | frontend | `npm run lint`, `tsc --noEmit`, `vitest run --coverage`, `npm run build` |
 | `ci.yml` | compose smoke | Builds both images; runs the API image and checks `/healthz` |
 | `security.yml` | gitleaks | Secret scan (blocking) |
-| `security.yml` | bandit, pip-audit, npm audit | Scans; they end with `|| true`, so they never fail the run |
+| `security.yml` | bandit, pip-audit, npm audit | Scans; bandit uses `--exit-zero`, the audits end with `|| true`, so findings never fail the run |
 
 No check covers the docs yet. Optional tools that fit this setup:
 

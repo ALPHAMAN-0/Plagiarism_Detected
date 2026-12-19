@@ -33,12 +33,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      # The SARIF formatter ships in the bandit[sarif] extra. --exit-zero keeps
+      # findings from failing the job (they go to code scanning) while a
+      # broken command still fails it, unlike `|| true`.
       - working-directory: backend
-        run: |
-          uv sync
-          uv run pip install bandit[toml]
-          uv run bandit -r app -lll --format sarif --output bandit.sarif || true
-      - uses: github/codeql-action/upload-sarif@v3
+        run: uvx --from 'bandit[toml,sarif]' bandit -r app -lll --exit-zero --format sarif --output bandit.sarif
+      - uses: github/codeql-action/upload-sarif@v4
         if: always()
         with:
           sarif_file: backend/bandit.sarif

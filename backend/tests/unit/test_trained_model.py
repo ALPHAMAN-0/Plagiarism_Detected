@@ -71,6 +71,5 @@ def test_trained_model_classifies_canonical_cases(text: str, expected: str) -> N
     label, proba, _, version = predict_proba(text, model_path=str(MODEL_PATH))
     assert version.startswith("joblib-")
     assert label == expected, (
-        f"expected label {expected!r}, got {label!r} with proba={proba} "
-        f"(model_version={version})"
+        f"expected label {expected!r}, got {label!r} with proba={proba} (model_version={version})"
     )

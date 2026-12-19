@@ -1,0 +1,22 @@
+# gitleaks findings that are reviewed and are NOT credentials.
+#
+# In October 2026 an attacker with a stolen GitHub token rewrote commits in this
+# repo (forged committer timezone +0200) and injected a malware kit: a .env with
+# AUTH_API_KEY, .vscode folderOpen tasks, fake font files and a frontend/init
+# loader. AUTH_API_KEY holds a base64-encoded payload download URL, not an API
+# key, so there is nothing to revoke. The kit was removed from the tree in
+# 14be097 ("fix: remove injected malware") and no live branch contains it.
+#
+# Each line pins one exact commit:file:rule:line, so any NEW finding, including
+# a new .env, still fails the scan.
+
+# main history (b98985a), also reachable from the dependabot branches
+b98985ab671b1a8575f19fe30a0874c63cf6f2cf:.env:generic-api-key:1
+# fix/heuristic-fixes
+adc667efcfd40d12d8972d2c26722dbb405faf4b:.env:generic-api-key:1
+# fix/winnowing-near-copy
+933f4020763dc3807ca8a320559df9bc8f69ff4b:.env:generic-api-key:1
+# dependabot/npm_and_yarn/frontend/testing-library/jest-dom-7.0.1 (PR #5)
+8aea400698cc573646daf97fa1f6e7b188b62477:.env:generic-api-key:1
+# closed dependabot PR ref
+673662de662f59c553c119f2c5f7155df1ec3e5f:.env:generic-api-key:1

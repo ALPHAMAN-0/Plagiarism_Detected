@@ -40,7 +40,7 @@ def winnow(tokens: list[str], k: int = 5, w: int = 4) -> list[int]:
         tokens: tokenised document.
         k: k-gram size. The original MOSS paper uses k=25 for full papers,
            but Plagiarism_Detected typically scores paragraphs and essays
-           (~50–500 tokens). Empirically (see
+           (~50-500 tokens). Empirically (see
            tests/unit/test_algorithms.py::test_winnowing_*) k=5 gives
            near-copy overlap of ~0.85 vs ~0.17 for k=25 on a 62-token
            document with a one-word insertion.

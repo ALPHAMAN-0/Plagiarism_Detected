@@ -40,6 +40,11 @@ jobs:
         working-directory: backend
         run: uv run mypy app
 
+      # The .joblib model is gitignored; tests/unit/test_trained_model.py needs it.
+      - name: Train AI classifier
+        working-directory: backend
+        run: uv run python -m app.services.ai_detect.train --csv data/ai_train.csv --out app/ml_models/ai_classifier.joblib
+
       - name: Tests with coverage
         working-directory: backend
         run: |

@@ -7,12 +7,28 @@ overrides and real environment variables in production.
 
 from __future__ import annotations
 
+import json
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import Field, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import BeforeValidator, Field, field_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+
+
+def _split_list(value: Any) -> Any:
+    """Read a list setting from ``a,b,c`` (the .env.example format) or a JSON list."""
+    if isinstance(value, str):
+        raw = value.strip()
+        if raw.startswith("["):
+            return json.loads(raw)
+        return [item.strip() for item in raw.split(",") if item.strip()]
+    return value
+
+
+# NoDecode stops pydantic-settings from JSON-decoding the env value first,
+# which fails on a plain comma-separated string.
+CommaList = Annotated[list[str], NoDecode, BeforeValidator(_split_list)]
 
 
 class Settings(BaseSettings):
@@ -36,7 +52,7 @@ class Settings(BaseSettings):
     api_port: int = 8000
 
     # CORS — explicit allowlist, never "*" in production
-    allowed_origins: list[str] = Field(
+    allowed_origins: CommaList = Field(
         default_factory=lambda: ["http://localhost:5173", "http://localhost:3000"]
     )
 
@@ -48,14 +64,14 @@ class Settings(BaseSettings):
 
     # Upload limits
     max_upload_bytes: int = 10 * 1024 * 1024  # 10 MB
-    allowed_mime_prefixes: list[str] = Field(
+    allowed_mime_prefixes: CommaList = Field(
         default_factory=lambda: [
             "application/pdf",
             "text/plain",
             "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         ]
     )
-    allowed_extensions: list[str] = Field(default_factory=lambda: ["pdf", "txt", "docx"])
+    allowed_extensions: CommaList = Field(default_factory=lambda: ["pdf", "txt", "docx"])
 
     # Auth (optional)
     api_key: str | None = None
@@ -80,13 +96,6 @@ class Settings(BaseSettings):
         """Create the directory if it doesn't exist (idempotent)."""
         v.mkdir(parents=True, exist_ok=True)
         return v.resolve()
-
-    @field_validator("allowed_origins", mode="before")
-    @classmethod
-    def _split_origins(cls, v: str | list[str]) -> list[str]:
-        if isinstance(v, str):
-            return [o.strip() for o in v.split(",") if o.strip()]
-        return v
 
     @property
     def is_production(self) -> bool:

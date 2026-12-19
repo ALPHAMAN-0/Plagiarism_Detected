@@ -44,7 +44,6 @@ ENV PATH="/app/.venv/bin:$PATH" \
 
 # Copy application code
 COPY app ./app
-COPY scripts ./scripts
 RUN mkdir -p /app/data/uploads /app/data/indexes \
     && chown -R app:app /app
 
